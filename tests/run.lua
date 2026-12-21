@@ -207,8 +207,8 @@ end
 test("defaults and bounds", function()
     local d = Config.defaults()
     equal(d.threshold, 78); equal(d.enabled, true); equal(d.subagents, false); equal(d.instructions, "")
-    assert(Config.valid_threshold(30)); assert(Config.valid_threshold(98))
-    for _, bad in ipairs({ 29, 99, 100, 0, -40, 78.5, 0 / 0, math.huge }) do
+    assert(Config.valid_threshold(20)); assert(Config.valid_threshold(98))
+    for _, bad in ipairs({ 19, 99, 100, 0, -40, 78.5, 0 / 0, math.huge }) do
         assert(not Config.valid_threshold(bad), tostring(bad))
     end
     assert(not Config.valid_threshold("78"))
@@ -232,11 +232,11 @@ end)
 test("threshold argument parsing", function()
     equal(Config.parse_threshold("60"), 60)
     equal(Config.parse_threshold("60%"), 60)
-    equal(Config.parse_threshold("30"), 30)
+    equal(Config.parse_threshold("20"), 20)
     equal(Config.parse_threshold("98"), 98)
-    for _, bad in ipairs({ "29", "99", "100", "abc", "60.5", "-40", "", " 60", "60%%" }) do
+    for _, bad in ipairs({ "19", "99", "100", "abc", "60.5", "-40", "", " 60", "60%%" }) do
         local value, err = Config.parse_threshold(bad)
-        equal(value, nil, bad); assert(err:find("30 to 98", 1, true))
+        equal(value, nil, bad); assert(err:find("20 to 98", 1, true))
     end
     equal(Config.parse_threshold(nil), nil)
 end)
@@ -312,6 +312,22 @@ test("a compaction that lands just under the threshold does not re-arm", functio
     equal(scope.phase, "idle")
     equal(Policy.observe(scope, Policy.usage(79, 100), defaults, true), "request")
     equal(Policy.REARM_MARGIN, 5)
+end)
+
+test("minimum threshold re-arms only below 15%", function()
+    local low = { threshold = 20, enabled = true }
+    local scope = Policy.new_scope()
+    equal(Policy.observe(scope, Policy.usage(20, 100), low, true), "request")
+    Policy.requested(scope, true)
+    local report = Policy.compaction_done(scope, 20000, 16000, 100000, low)
+    equal(report.rearmed, false); equal(scope.phase, "cooldown")
+    equal(Policy.observe(scope, Policy.usage(21, 100), low, true), nil)
+    equal(Policy.observe(scope, Policy.usage(14, 100), low, true), nil)
+    equal(scope.phase, "idle")
+    equal(Policy.observe(scope, Policy.usage(20, 100), low, true), "request")
+    Policy.requested(scope, true)
+    report = Policy.compaction_done(scope, 20000, 14000, 100000, low)
+    equal(report.rearmed, true); equal(scope.phase, "idle")
 end)
 
 test("request error classification", function()
@@ -446,7 +462,7 @@ test("settings update refuses invalid states", function()
     files[SETTINGS_PATH] = "[1]"
     equal(Settings.update(host, { threshold = 60 }), nil)
     files[SETTINGS_PATH] = nil
-    equal(Settings.update(host, { threshold = 20 }), nil)
+    equal(Settings.update(host, { threshold = 19 }), nil)
     host.write_error = "disk full"
     value, err = Settings.update(host, { threshold = 60 })
     equal(value, nil); assert(err:find("disk full", 1, true))
@@ -762,8 +778,8 @@ test("command parsing", function()
     local value, err = Commands.parse({ "60", "70" })
     equal(value, nil); assert(err:find("at most one", 1, true))
     value, err = Commands.parse({ "nope" })
-    equal(value, nil); assert(err:find("30 to 98", 1, true))
-    assert(Commands.USAGE:find("30-98 | reset | on | off", 1, true))
+    equal(value, nil); assert(err:find("20 to 98", 1, true))
+    assert(Commands.USAGE:find("20-98 | reset | on | off", 1, true))
 end)
 
 test("command show, set, reset, on and off", function()
@@ -771,7 +787,7 @@ test("command show, set, reset, on and off", function()
     local c = Controller.new(host)
     sessions.s1.context_size = 70000; sessions.s1.context_window = 200000
     assert(Commands.run(c, { fargs = {} }))
-    equal(last_notice(log).message, "on · threshold 78% (30-98) · subagents off · instructions none · context 35% of 200k")
+    equal(last_notice(log).message, "on · threshold 78% (20-98) · subagents off · instructions none · context 35% of 200k")
     assert(Commands.run(c, { fargs = { "30%" } }))
     equal(last_notice(log).message, "auto-compaction threshold set to 30%")
     equal(json.decode(files[SETTINGS_PATH]).threshold, 30)
@@ -830,7 +846,7 @@ test("setup registers events and the command once", function()
     end
     equal(#log.commands, 1)
     local spec = log.commands[1]
-    equal(spec.name, "/autocompact"); equal(spec.nargs, "*"); assert(spec.description:find("30-98", 1, true))
+    equal(spec.name, "/autocompact"); equal(spec.nargs, "*"); assert(spec.description:find("20-98", 1, true))
     log.autocmds.TurnComplete[1](turn_complete(90000))
     equal(#log.requests, 1)
     spec.handler({ args = "", fargs = {} })

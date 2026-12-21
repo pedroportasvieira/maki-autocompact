@@ -3,7 +3,9 @@
 local M = {}
 
 M.DEFAULT_THRESHOLD = 78
-M.MIN_THRESHOLD = 30
+-- Below 20 the compacted context (system prompt, tools, summary) sits too
+-- close to the threshold even in large windows. Pi uses 30.
+M.MIN_THRESHOLD = 20
 -- 99 and 100 leave no room for the compaction itself.
 M.MAX_THRESHOLD = 98
 M.MAX_INSTRUCTIONS = 4096
