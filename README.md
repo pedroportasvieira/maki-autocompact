@@ -10,11 +10,20 @@
 
 **Compact the conversation at the percentage you choose, between tool batches, without stopping the run.**
 
-[Features](#features) · [Installation](#installation) · [Quick start](#quick-start) · [Configuration](#configuration) · [How it works](#how-it-works) · [FAQ](#faq) · [Contributing](#contributing)
+*Inspired by [pi-auto-compact](https://github.com/Chasen-Liao/pi-auto-compact) by Chasen Liao, an auto-compaction extension for the Pi coding agent. See [Credits](#credits).*
+
+[Features](#features) · [Installation](#installation) · [Quick start](#quick-start) · [Configuration](#configuration) · [How it works](#how-it-works) · [FAQ](#faq) · [Contributing](#contributing) · [Credits](#credits)
 
 </div>
 
 ## What is maki-autocompact?
+
+> [!NOTE]
+> maki-autocompact brings the behavior of
+> [pi-auto-compact](https://github.com/Chasen-Liao/pi-auto-compact)
+> ([pi.dev package](https://pi.dev/packages/pi-auto-compact), MIT) to Maki.
+> The idea and behavior come from that project; the code was written
+> from scratch for Maki's plugin API.
 
 [maki-autocompact](https://github.com/pedroportasvieira/maki-autocompact) is a
 small plugin for [Maki](https://maki.sh/) that asks Maki to compact a
