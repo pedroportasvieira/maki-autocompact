@@ -200,8 +200,8 @@ When `instructions` is empty, Maki's own summary prompt is used unchanged
 4. The plugin re-arms once usage is more than 5 points below the threshold,
    so a compaction that cannot shrink the context enough never repeats.
 
-A request is also made when a turn starts (a preflight attempt) and after
-each tool, from `maki.session.read`. When usage or the window is unknown the
+A request is also made when a session starts working (a preflight attempt)
+and as each tool starts, from `maki.session.read`. When usage or the window is unknown the
 check is skipped. Failures produce one warning and never stop the run.
 Subagents are ignored unless `subagents` is on. The full event mapping,
 state machine and permission rationale are in
@@ -229,9 +229,10 @@ to ask for a compaction. The two combine: the plugin's percentage applies to
 the window the session uses, cap included.
 
 **Does it compact before my prompt is sent?** Not reliably. The plugin
-requests compaction when a turn starts, but on Maki 0.8.0 that request
+requests compaction when the session starts working, but on Maki 0.8.0 that request
 landed after the first response's tool batch, not before the first model
-request. Holding a prompt back would need the `agent.user_message` hook and
+request. A later run, with the check moved to the session's change to working,
+compacted before the first response once. Holding a prompt back would need the `agent.user_message` hook and
 the `session_read` permission, which this plugin does not take. The
 compaction still happens at the earliest boundary.
 
@@ -241,9 +242,14 @@ a warning and the run continues.
 
 **Why does Maki say an event "arrives without" a field that "needs
 session_read"?** The plugin deliberately does not read conversation content.
-Maki warns once per event type when a plugin without `session_read` listens
-to events that can carry content. The warning is harmless; do not grant the
-permission.
+Maki warns once per event type and process when a plugin without
+`session_read` listens to an event that can carry content, even when the
+plugin only uses its metadata; in the TUI the warning flashes briefly in the
+status bar. The plugin listens to `ToolStart` and `SessionStatusChanged`
+instead of `ToolDone` and `TurnStart` to avoid two of these warnings. It
+still needs the sizes from `TurnComplete` and `CompactionDone`, so expect
+one warning for each, at the first response and the first compaction. The
+warning is harmless; do not grant the permission.
 
 **Does `off` cancel a compaction that is already queued?** No. Maki has no
 API to withdraw a request; `off` only stops new ones.
