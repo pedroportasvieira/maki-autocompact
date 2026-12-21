@@ -30,12 +30,12 @@ hundreds of thousands of tokens.
 
 ## Checks
 
-1. **Load.** Run `/compact-threshold`. Expect one notice:
+1. **Load.** Run `/autocompact`. Expect one notice:
    `on · threshold 78% (30-98) · subagents off · instructions none · context 0% of …`.
    Check the Maki log for plugin errors.
-2. **Arguments.** Run `/compact-threshold 99` and
-   `/compact-threshold 50 60`. Expect usage warnings and no file change.
-3. **Lower the threshold.** Run `/compact-threshold 30` and
+2. **Arguments.** Run `/autocompact 99` and
+   `/autocompact 50 60`. Expect usage warnings and no file change.
+3. **Lower the threshold.** Run `/autocompact 30` and
    `/context 60000`. Expect `auto-compaction threshold set to 30%` and the
    settings file containing `{"threshold":30}`.
 4. **Long tool-using run.** Ask the agent to read the files one per
@@ -59,8 +59,8 @@ hundreds of thousands of tokens.
    compaction happened before the first `API response received` of the
    turn or after its first tool batch.
 7. **Status transitions.** With usage above a threshold you set by
-   command, check `[ ctx N% ≥ T% ]` appears, `/compact-threshold off` removes
-   it, `/compact-threshold on` restores it, and `/new` leaves the new session
+   command, check `[ ctx N% ≥ T% ]` appears, `/autocompact off` removes
+   it, `/autocompact on` restores it, and `/new` leaves the new session
    without it.
 8. **Manual `/compact`.** With usage above the threshold and the session
    idle, run `/compact`. Expect a single compaction and no extra plugin

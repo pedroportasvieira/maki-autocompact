@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT
--- /compact-threshold [<n> | reset | on | off]
+-- /autocompact [<n> | reset | on | off]
 local Config = require("maki_autocompact.config")
 local Safe = require("maki_autocompact.safe")
 local Settings = require("maki_autocompact.settings")
@@ -7,7 +7,7 @@ local Status = require("maki_autocompact.status")
 
 local M = {}
 
-M.NAME = "/compact-threshold"
+M.NAME = "/autocompact"
 M.USAGE = string.format("Usage: %s [%d-%d | reset | on | off]", M.NAME,
     Config.MIN_THRESHOLD, Config.MAX_THRESHOLD)
 M.DESCRIPTION = string.format("Show or set the auto-compaction threshold (%d-%d%% | reset | on | off)",

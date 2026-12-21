@@ -22,7 +22,7 @@ source; no code or text was ported.
 | `settings` | Locate, read, validate and atomically merge the settings file | `maki.env.state_dir`, `maki.fs.*`, `maki.json.*` |
 | `state` | Per-session records, generation guard for stale callbacks | none (pure) |
 | `controller` | Event handlers: read usage, apply policy, request compaction, notify | `maki.session.read`, `maki.session.request_compact`, `maki.notify`, `maki.log` |
-| `commands` | `/compact-threshold` parsing and actions | through `settings`, `status`, `maki.session.*` |
+| `commands` | `/autocompact` parsing and actions | through `settings`, `status`, `maki.session.*` |
 | `maki_autocompact` | Register autocmds and the command once | `maki.api.create_autocmd`, `maki.api.register_command` |
 
 `plugin/maki-autocompact.lua` is a thin entry point that calls
@@ -51,7 +51,7 @@ permissions.
 | Footer status (`setStatus`), cleared on `session_compact` | `maki.ui.status_segment` per session, cleared on `CompactionDone` or when usage drops | Implemented |
 | `sessionGeneration` guard for stale callbacks | Per-session record identity, dropped on `SessionReset` / `SessionEnd` | Implemented |
 | Shared in-flight preflight | At most one pending request per session (and per subagent) | Implemented |
-| `/compact-threshold [n] \| reset`, show settings | `maki.api.register_command` | Implemented, plus `on` / `off` |
+| `/compact-threshold [n] \| reset`, show settings | `maki.api.register_command` as `/autocompact` | Implemented, plus `on` / `off` |
 | Argument completion | `register_command` has no completion hook; the `completion.sources` slot needs `session_read` | Not possible. Documented |
 | `align on\|off`: write Pi's own `settings.json` reserve | Equivalent would be editing `agent.compaction_buffer` or calling `maki.model.set({ context_window_override })` | Not implemented by design: the plugin never writes Maki configuration and does not request `session_settings`. See the README FAQ |
 | Cut-point selection, `keepRecentTokens`, file-operation tracking | Maki's compaction and the `agent.compact.*` slots | Not applicable: Maki owns the summary |

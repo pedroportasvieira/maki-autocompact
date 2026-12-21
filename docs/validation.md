@@ -92,6 +92,13 @@ Follow the [live smoke procedure](smoke-test.md).
 | `session_read` warnings | Observed | Maki warned once each for `TurnStart`, `TurnComplete`, `ToolDone` and `CompactionDone`; the `ToolDone` warning flashed in the status bar |
 | Subagents, tab switching, `AutoCompacting`, headless `maki -p` | NOT RUN | — |
 
+Run 1 used the command's earlier name, `/compact-threshold`. After it was
+renamed to `/autocompact` (same arguments), the same Maki 0.8.0 setup was
+started again to check the rename only: `/autocompact` appeared in the command
+palette, showed the settings notice, and rejected `99` with the usage
+message. The compaction checks were not repeated, because the
+rename changed no other code.
+
 Side observation, not a plugin result: in the first 80,000-window run the
 model (Haiku 4.5) asked for clarification after a compaction although
 Maki's summary listed the remaining files. Summary quality and the agent's

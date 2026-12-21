@@ -43,7 +43,7 @@ for any session and any model that reports a context window.
 - **Status segment** — `[ ctx 46% · compact queued ]` while a compaction is
   pending or running, or usage is past the threshold. Cleared when the
   compaction is done or usage drops.
-- **`/compact-threshold`** — show the settings, set a threshold, reset, or
+- **`/autocompact`** — show the settings, set a threshold, reset, or
   turn the plugin on and off. Changes apply on the next check, no restart.
 - **Optional extras** — custom summary instructions and subagent
   compaction, both off by default.
@@ -59,7 +59,7 @@ for any session and any model that reports a context window.
 | --- | --- |
 | <img src="docs/assets/status-threshold.webp" alt="Placeholder image for the status segment capture" width="540"> | **1. Context past the threshold**<br>During a run, the status bar shows `ctx 46% · compact queued` once usage crosses the threshold. |
 | <img src="docs/assets/compaction-done.webp" alt="Placeholder image for the compaction notice capture" width="540"> | **2. Compaction done**<br>Maki compacts after the tool batch; the plugin reports the drop, such as `compacted 45k → 9k tokens`, and the status clears. |
-| <img src="docs/assets/threshold-command.webp" alt="Placeholder image for the threshold command capture" width="540"> | **3. Check or change the threshold**<br>`/compact-threshold` shows the current settings and the focused session's usage. |
+| <img src="docs/assets/autocompact-command.webp" alt="Placeholder image for the threshold command capture" width="540"> | **3. Check or change the threshold**<br>`/autocompact` shows the current settings and the focused session's usage. |
 
 ## Installation
 
@@ -112,7 +112,7 @@ Nothing to configure: after installation, every session compacts at 78% of
 its window. Check the settings:
 
 ~~~text
-/compact-threshold
+/autocompact
 ~~~
 
 ~~~text
@@ -121,11 +121,11 @@ on · threshold 78% (30-98) · subagents off · instructions none · context 12%
 
 | Command | Action |
 | --- | --- |
-| `/compact-threshold` | Show the settings and the focused session's usage |
-| `/compact-threshold 60` | Compact at 60% (`60%` works too) |
-| `/compact-threshold reset` | Back to the default 78% |
-| `/compact-threshold off` | Stop requesting compactions |
-| `/compact-threshold on` | Start again |
+| `/autocompact` | Show the settings and the focused session's usage |
+| `/autocompact 60` | Compact at 60% (`60%` works too) |
+| `/autocompact reset` | Back to the default 78% |
+| `/autocompact off` | Stop requesting compactions |
+| `/autocompact on` | Start again |
 
 Values outside 30–98 are rejected: below 30 the compacted context itself
 can sit near the threshold, and 99–100 leave no room for the compaction.

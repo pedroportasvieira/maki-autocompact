@@ -830,7 +830,7 @@ test("setup registers events and the command once", function()
     end
     equal(#log.commands, 1)
     local spec = log.commands[1]
-    equal(spec.name, "/compact-threshold"); equal(spec.nargs, "*"); assert(spec.description:find("30-98", 1, true))
+    equal(spec.name, "/autocompact"); equal(spec.nargs, "*"); assert(spec.description:find("30-98", 1, true))
     log.autocmds.TurnComplete[1](turn_complete(90000))
     equal(#log.requests, 1)
     spec.handler({ args = "", fargs = {} })
