@@ -67,7 +67,7 @@ below show each step in more detail.
 | Screenshot | What it shows |
 | --- | --- |
 | <img src="docs/assets/status-threshold.webp" alt="Maki run reading files, with the status bar showing ctx 59% · compact queued next to Maki's 35.5k/60.0k usage" width="540"> | **1. Context past the threshold**<br>During a run, the status bar shows `ctx 59% · compact queued` once usage crosses the threshold (30% in this example). Maki then compacts after the current tool batch. |
-| <img src="docs/assets/compaction-done.webp" alt="Maki transcript line Compacted in 6.8s · context 50.1k → 8.9k tokens, with the status bar notice maki-autocompact: compacted 50k → 9k tokens" width="540"> | **2. Compaction done**<br>Maki's transcript reports the compaction, the plugin's notice reports the drop (`compacted 50k → 9k tokens`) and the status segment is gone. The run then continues on the smaller context. |
+| <img src="docs/assets/compaction-done.webp" alt="Maki transcript line Compacted in 7.9s · context 50.1k → 9.1k tokens, with the status bar notice maki-autocompact: compacted 50k → 9k tokens" width="540"> | **2. Compaction done**<br>Maki's transcript reports the compaction, the plugin's notice reports the drop (`compacted 50k → 9k tokens`) and the status segment is gone. The run then continues on the smaller context. |
 | <img src="docs/assets/autocompact-command.webp" alt="/autocompact in Maki's command palette, and its settings notice: on · threshold 78% (20-98) · subagents off · instructions none · context 20% of 60k" width="540"> | **3. Check or change the threshold**<br>`/autocompact` appears in the command palette. Run without arguments, it shows the current settings and the focused session's usage. |
 
 ## Installation
