@@ -76,7 +76,6 @@ below show each step in more detail.
 
 - [Maki 0.8.0+](https://maki.sh/) (provisional floor, see
   [validation](docs/validation.md)).
-- A model whose context window Maki knows.
 
 ### 2. Add the package
 
@@ -258,23 +257,6 @@ API to withdraw a request; `off` only stops new ones.
 `init.lua`, reload Maki, and run `/packdel maki-autocompact`. Delete
 `<Maki state dir>/maki-autocompact/` if you no longer want the settings.
 
-## Project status
-
-The plugin is pre-1.0. A fake-host test suite covers threshold gating,
-bounds, the single pending request, re-arming, subagent and summary-event
-filtering, failures, session reset guarding, settings persistence and the
-command. One live run on Maki 0.8.0 (Linux, TUI) observed mid-run
-compactions with the run continuing, the size report and the status
-clearing. Subagent compaction, session switching across tabs and Maki's own
-`AutoCompacting` path have not been observed live. See the
-[validation status](docs/validation.md) and the
-[live smoke procedure](docs/smoke-test.md).
-
-Coverage is measured for Lua plugin source in pull-request CI using
-[LuaCov](https://lunarmodules.github.io/luacov/). Open the CI badge to find
-the latest PR run, its summary and downloadable report. It is not a percentage
-badge for the main branch and does not measure native Maki execution.
-
 ## Contributing
 
 Issues, bug reports, documentation improvements and focused pull requests are
@@ -312,7 +294,6 @@ and [validation.md](docs/validation.md) for coverage and live test instructions.
 | [Live smoke test](docs/smoke-test.md) | Reproduce mid-run compaction in a real Maki session |
 | [Contributing](CONTRIBUTING.md) | Contributor and branch rules |
 | [Releases](docs/releases.md) | Versioning, updates and publishing |
-| [Visual assets](docs/assets/README.md) | Capture provenance and screenshot guidelines |
 
 ## Credits
 

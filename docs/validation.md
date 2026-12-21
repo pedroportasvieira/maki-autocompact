@@ -70,9 +70,8 @@ Follow the [live smoke procedure](smoke-test.md).
 
 | Metadata | Value |
 | --- | --- |
-| Maki | 0.8.0 (Homebrew build), interactive TUI in tmux |
+| Maki | 0.8.0, interactive TUI in tmux |
 | Plugin | branch `feature/initial-plugin`, uncommitted working tree before the first commit, loaded from a project `.maki/` with `--trust` |
-| OS | Fedora Linux |
 | Model | `claude/claude-haiku-4-5-20251001`; also the compaction model (no compaction tier set) |
 | Windows | capped per session with `/context` (80,000, 30,000, 60,000, 40,000 tokens) |
 
@@ -113,8 +112,7 @@ beyond `TurnComplete`.
 | Metadata | Value |
 | --- | --- |
 | Maki | 0.8.0, interactive TUI in tmux |
-| Plugin | branch `bugfix/fewer-session-read-warnings`, uncommitted working tree based on `74ce4a2`, loaded from a project `.maki/` with `--trust`. A temporary config directory loaded only the provider package, so the installed `main` copy of the plugin was not loaded |
-| OS | Fedora Linux |
+| Plugin | branch `bugfix/fewer-session-read-warnings`, uncommitted working tree based on `74ce4a2`, loaded from a project `.maki/` with `--trust`; no other copy of the plugin was loaded |
 | Model | `claude/claude-haiku-4-5-20251001` |
 | Window | capped with `/context 30000`; threshold 25%, then 30% |
 

@@ -17,8 +17,8 @@ Maki's native compaction. Use the [Maki Lua API](https://maki.sh/docs/lua-api/),
 - Never cancel or block active work, and never write Maki's configuration.
 - Add regression tests for changed behavior and maintain the smoke checklist.
   Review the PR's LuaCov report for untested paths; coverage is measured in CI.
-- Keep visual previews accurate. Placeholders must stay labeled as such until
-  replaced by real captures following [the asset guidelines](docs/assets/README.md).
+- Keep visual previews accurate: use real captures of Maki and refresh them
+  when the displayed interaction changes.
 - Keep user documentation accurate about what is implemented and verified.
 - Keep commits scoped, open PRs for review, and do not claim live validation
   without evidence. Do not introduce agent-, project- or workflow-specific behavior.
