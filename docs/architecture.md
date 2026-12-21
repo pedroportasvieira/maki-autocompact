@@ -42,9 +42,9 @@ permissions.
 | --- | --- | --- |
 | Threshold as a percentage of the active model's window, default 78 | `context_size` / `context_window` from `TurnComplete`, `TurnEnd` and `maki.session.read` | Implemented. Range 20–98 (Pi: 30 to below 99); low values only suit large windows, see the README |
 | Re-read the threshold before each check | Settings file re-read on every check, no cache | Implemented |
-| Mid-run compaction at `turn_end` through a `CompactionEntryDraft` and Pi's `compact()` | `maki.session.request_compact` at a `TurnComplete` or `ToolDone` boundary. Maki compacts before the next model request, with its own summarizer, and the run continues | Implemented with a different mechanism. Maki, not the plugin, picks what to keep and summarize |
-| Status check before every tool call (`tool_call`) | `ToolDone` plus `maki.session.read`; it can also request | Implemented after each tool, not before. Live, `context_size` did not include a tool's result until the next response, so this check mostly repeats the `TurnComplete` one |
-| Preflight on `input`: estimate current context plus the new prompt, compact before sending | `TurnStart` plus `maki.session.read`, then `request_compact`. The documented contract is that a running agent compacts before its next model request | Partial. No estimate of the new prompt (its text needs `session_read`). In the live run on Maki 0.8.0 the request was queued 40 ms after the run started but landed after the first response's tool batch, not before the first model request. Documented as a limitation; compaction happens at the earliest boundary. See [validation](validation.md) |
+| Mid-run compaction at `turn_end` through a `CompactionEntryDraft` and Pi's `compact()` | `maki.session.request_compact` at a `TurnComplete` or `ToolStart` boundary. Maki compacts before the next model request, with its own summarizer, and the run continues | Implemented with a different mechanism. Maki, not the plugin, picks what to keep and summarize |
+| Status check before every tool call (`tool_call`) | `ToolStart` plus `maki.session.read`; it can also request | Implemented as each tool starts. Live, `context_size` did not include a tool's result until the next response, so this check mostly repeats the `TurnComplete` one. `ToolStart` is used instead of `ToolDone` because it carries no tool input, so Maki does not warn about withheld content |
+| Preflight on `input`: estimate current context plus the new prompt, compact before sending | `SessionStatusChanged` to `"working"` plus `maki.session.read`, then `request_compact`. The documented contract is that a running agent compacts before its next model request | Partial. No estimate of the new prompt (its text needs `session_read`). In the live run on Maki 0.8.0 the request was queued 40 ms after the run started but landed after the first response's tool batch, not before the first model request. With `SessionStatusChanged`, one live run logged the request before the run started and the compaction finished before the first model response. Documented as a limitation; compaction happens at the earliest boundary. See [validation](validation.md) |
 | Fail-closed preflight (prompt not sent when compaction fails) | Would need the `agent.user_message` slot | Not possible without `session_read`, and against the "never block" rule. Not implemented |
 | Soft errors "Nothing to compact" / "Already compacted" | Error text of `request_compact` | Implemented by classification: already-queued counts as pending, nothing-to-compact waits quietly |
 | Mid-run failure: warn and continue | `maki.notify` warning; nothing is cancelled | Implemented |
@@ -65,8 +65,8 @@ permissions.
 | --- | --- |
 | `TurnComplete` (main) | Check `context_size` / `context_window`; request when at or above the threshold. Fires before the response's tool calls, so the compaction lands after that tool batch, before the next model request |
 | `TurnComplete` with `data.id` | Ignored unless `subagents` is on; then the same check for that task, with `task = data.id` |
-| `ToolDone` | Check via `maki.session.read`; tool events fire for the main session only |
-| `TurnStart` | Preflight: check via `maki.session.read` before the turn's first request |
+| `ToolStart` | Check via `maki.session.read`; tool events fire for the main session only |
+| `SessionStatusChanged` with `status = "working"` | Preflight: check via `maki.session.read` when the session starts working; other statuses are ignored. A turn that starts while the session is still working fires no change and relies on the other checks |
 | `TurnEnd` | Status only ("compacts before next prompt"); never requests |
 | `AutoCompacting` | Maki's built-in compaction started; stop requesting until it finishes |
 | `CompactionDone` | Clear pending state and status; report the size drop for the plugin's own request |
@@ -138,7 +138,7 @@ Concurrent writers from separate Maki processes are not locked.
 | `session_write` | yes | `maki.session.request_compact` requires it |
 | `fs_read` | yes | `maki.env.state_dir()` and reading the settings file |
 | `fs_write` | yes | Creating the settings directory and the atomic settings write |
-| `session_read` | no | No conversation content is read. Events arrive without `data.text`, `data.message`, `data.input` and `data.summary`. Maki warns once per event type and process about the omitted field; in the TUI the warning also appears briefly in the status bar. The warning suggests granting `session_read`; do not, the plugin does not need it |
+| `session_read` | no | No conversation content is read. `TurnComplete` and `CompactionDone` arrive without `data.message` and `data.summary`. Maki warns once per event type and process about the omitted field, even when only metadata is used; in the TUI the warning also appears briefly in the status bar. `ToolStart` and `SessionStatusChanged` replace `ToolDone` and `TurnStart`, which carry no needed metadata, to avoid two of these warnings. The warning suggests granting `session_read`; do not, the plugin does not need it |
 | `session_settings` | no | The plugin never changes model, window cap, mode or title |
 | `input` | no | The chat input is never touched |
 | `net` | no | No network access, no telemetry |

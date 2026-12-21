@@ -13,6 +13,7 @@ M.__index = M
 
 local NAME = "maki-autocompact"
 local ENDED = { done = true, error = true, cancelled = true }
+local WORKING = "working"
 
 function M.new(host)
     return setmetatable({
@@ -114,14 +115,22 @@ function M:on_turn_complete(ev)
     self:check(data.session_id, data.id, Policy.usage(data.context_size, data.context_window), true, true)
 end
 
-function M:on_tool_done(ev)
-    local data = ev.data or {}
-    local session_id = data.session_id
+-- Snapshot check for events that carry no sizes. Only metadata events are
+-- used, so Maki has no conversation content to withhold and warn about.
+function M:check_snapshot(session_id)
     self:check(session_id, nil, function() return self:read_usage(session_id) end, true, false)
 end
 
-function M:on_turn_start(ev)
-    self:on_tool_done(ev)
+function M:on_tool_start(ev)
+    local data = ev.data or {}
+    self:check_snapshot(data.session_id)
+end
+
+-- Preflight when a session starts working on a prompt.
+function M:on_session_status(ev)
+    local data = ev.data or {}
+    if data.status ~= WORKING then return end
+    self:check_snapshot(data.session_id)
 end
 
 function M:on_turn_end(ev)

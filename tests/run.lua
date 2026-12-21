@@ -502,7 +502,7 @@ test("mid-run request, single pending, CompactionDone report and status", functi
     equal(last_segment(log).text, "ctx 80% · compact queued")
     -- Compaction summary response and the next tool batch: still one request.
     c:on_turn_complete(turn_complete(95000))
-    c:on_tool_done({ data = { session_id = "s1" } })
+    c:on_tool_start({ data = { session_id = "s1" } })
     equal(#log.requests, 1)
     c:on_compaction_done({ data = { session_id = "s1", context_size_before = 160000, context_size_after = 42000, context_window = 200000 } })
     equal(last_notice(log).message, "compacted 160k → 42k tokens"); equal(last_notice(log).level, "info")
@@ -587,7 +587,7 @@ test("failed request warns, keeps the run going and does not retry", function()
     assert(last_notice(log).message:find("run continues", 1, true))
     equal(last_segment(log).text, "ctx 90% · compact failed"); equal(last_segment(log).style, "error")
     c:on_turn_complete(turn_complete(92000))
-    c:on_tool_done({ data = { session_id = "s1" } })
+    c:on_tool_start({ data = { session_id = "s1" } })
     equal(#log.requests, 1)
     -- A drop below the threshold clears the failure and re-arms.
     c:on_turn_complete(turn_complete(10000))
@@ -620,25 +620,37 @@ test("unknown context window or usage skips the check", function()
     c:on_turn_complete(turn_complete(nil))
     c:on_turn_complete(turn_complete(90000, 0))
     sessions.s1 = { context_size = 90000 }
-    c:on_tool_done({ data = { session_id = "s1" } })
+    c:on_tool_start({ data = { session_id = "s1" } })
     sessions.s1 = nil
-    c:on_turn_start({ data = { session_id = "s1" } })
+    c:on_session_status({ data = { session_id = "s1", status = "working" } })
     c:on_turn_complete({ data = {} })
     c:on_turn_complete({})
     equal(#log.requests, 0); equal(#log.segments, 0)
 end)
 
-test("preflight at TurnStart and tool batches read the session snapshot", function()
+test("preflight when the session starts working and tool starts read the session snapshot", function()
     local host, log, _, sessions = fake()
     local c = Controller.new(host)
     sessions.s1.context_size = 85000
-    c:on_turn_start({ data = { session_id = "s1", text = "" } })
+    c:on_session_status({ data = { session_id = "s1", status = "working", focused = true } })
     equal(#log.requests, 1)
     local other, other_log, _, other_sessions = fake()
     local o = Controller.new(other)
     other_sessions.s1.context_size = 85000
-    o:on_tool_done({ data = { session_id = "s1", tool = "bash" } })
+    o:on_tool_start({ data = { session_id = "s1", tool_id = "t1", tool = "bash" } })
     equal(#other_log.requests, 1)
+end)
+
+test("session status other than working is ignored", function()
+    local host, log, _, sessions = fake()
+    local c = Controller.new(host)
+    sessions.s1.context_size = 85000
+    for _, status in ipairs({ "idle", "needs_input", "stored" }) do
+        c:on_session_status({ data = { session_id = "s1", status = status } })
+    end
+    c:on_session_status({ data = { session_id = "s1" } })
+    c:on_session_status({})
+    equal(#log.requests, 0); equal(#log.segments, 0)
 end)
 
 test("TurnEnd shows the status but never requests", function()
@@ -708,7 +720,7 @@ test("session reset and end drop state and stale callbacks", function()
         s:on_session_gone({ data = { session_id = "s1" } })
         return read(opts)
     end
-    s:on_tool_done({ data = { session_id = "s1" } })
+    s:on_tool_start({ data = { session_id = "s1" } })
     equal(#stale_log.requests, 0)
     -- Ends while the request is being queued: the old record is not touched.
     local late, late_log = fake()
@@ -840,9 +852,13 @@ test("setup registers events and the command once", function()
     local host, log = fake()
     local controller = Plugin.setup(host)
     equal(Plugin.setup(host), controller)
-    for _, event in ipairs({ "TurnComplete", "ToolDone", "TurnStart", "TurnEnd", "AutoCompacting",
+    for _, event in ipairs({ "TurnComplete", "ToolStart", "SessionStatusChanged", "TurnEnd", "AutoCompacting",
         "CompactionDone", "TaskStatusChanged", "SessionReset", "SessionEnd" }) do
         equal(#(log.autocmds[event] or {}), 1, event)
+    end
+    -- Events whose content Maki withholds without session_read, and warns about.
+    for _, event in ipairs({ "TurnStart", "ToolDone", "InputChanged" }) do
+        equal(log.autocmds[event], nil, event)
     end
     equal(#log.commands, 1)
     local spec = log.commands[1]
