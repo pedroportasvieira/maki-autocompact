@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# API compatibility floor; see docs/validation.md for runtime validation status.
+min_maki_version = "0.8.0"
+
+[permissions]
+agent = true
+session_write = true
+fs_read = true
+fs_write = true
+session_read = false
+session_settings = false
+input = false
+net = false
+run = false
+env = false
