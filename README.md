@@ -42,7 +42,7 @@ for any session and any model that reports a context window.
 
 ## Features
 
-- **Percentage threshold** — 30–98% of the active model's window. The same
+- **Percentage threshold** — 20–98% of the active model's window. The same
   setting works across models with different window sizes.
 - **Mid-run compaction** — requested at a completed model response; Maki
   compacts after that tool batch, before the next model request. The run
@@ -125,7 +125,7 @@ its window. Check the settings:
 ~~~
 
 ~~~text
-on · threshold 78% (30-98) · subagents off · instructions none · context 12% of 200k
+on · threshold 78% (20-98) · subagents off · instructions none · context 12% of 200k
 ~~~
 
 | Command | Action |
@@ -136,8 +136,16 @@ on · threshold 78% (30-98) · subagents off · instructions none · context 12%
 | `/autocompact off` | Stop requesting compactions |
 | `/autocompact on` | Start again |
 
-Values outside 30–98 are rejected: below 30 the compacted context itself
+Values outside 20–98 are rejected: below 20 the compacted context itself
 can sit near the threshold, and 99–100 leave no room for the compaction.
+
+Low thresholds only suit large windows. After a compaction the context
+still holds the system prompt, tools and summary, about 9k–17k tokens in
+live tests. With a 1M window that is about 2%, so 20% works well. With a
+64k window it is 14–26%: at 20% the plugin either compacts again after a
+few thousand tokens or, if the compacted context stays at or above 15%,
+waits with a warning and leaves compaction to Maki's built-in trigger.
+For windows around 64k, use about 45–60%.
 The command has no argument completion; Maki's command API does not offer
 one.
 
@@ -150,7 +158,7 @@ for you; your Maki configuration is never modified.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `threshold` | `78` | Integer percentage of the context window, 30–98 |
+| `threshold` | `78` | Integer percentage of the context window, 20–98 |
 | `enabled` | `true` | Master switch, same as `on` / `off` |
 | `subagents` | `false` | Also compact subagents that cross the threshold |
 | `instructions` | `""` | Guidance for each summary, like `/compact <text>` (max 4096 bytes) |

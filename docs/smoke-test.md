@@ -31,7 +31,7 @@ hundreds of thousands of tokens.
 ## Checks
 
 1. **Load.** Run `/autocompact`. Expect one notice:
-   `on · threshold 78% (30-98) · subagents off · instructions none · context 0% of …`.
+   `on · threshold 78% (20-98) · subagents off · instructions none · context 0% of …`.
    Check the Maki log for plugin errors.
 2. **Arguments.** Run `/autocompact 99` and
    `/autocompact 50 60`. Expect usage warnings and no file change.

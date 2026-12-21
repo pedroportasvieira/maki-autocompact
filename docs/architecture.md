@@ -16,7 +16,7 @@ source; no code or text was ported.
 
 | Module | Responsibility | Host calls |
 | --- | --- | --- |
-| `config` | Defaults, bounds (30–98, default 78), settings validation, argument parsing | none (pure) |
+| `config` | Defaults, bounds (20–98, default 78), settings validation, argument parsing | none (pure) |
 | `policy` | Per-scope state machine: when to request, single pending request, re-arming, error classification | none (pure) |
 | `status` | Status text and style, de-duplicated status segment writes | `maki.ui.status_segment`, `maki.ui.theme_style` |
 | `settings` | Locate, read, validate and atomically merge the settings file | `maki.env.state_dir`, `maki.fs.*`, `maki.json.*` |
@@ -40,7 +40,7 @@ permissions.
 
 | Pi behavior | Maki mechanism | Status |
 | --- | --- | --- |
-| Threshold as a percentage of the active model's window, default 78 | `context_size` / `context_window` from `TurnComplete`, `TurnEnd` and `maki.session.read` | Implemented. Range 30–98 (Pi: 30 to below 99) |
+| Threshold as a percentage of the active model's window, default 78 | `context_size` / `context_window` from `TurnComplete`, `TurnEnd` and `maki.session.read` | Implemented. Range 20–98 (Pi: 30 to below 99); low values only suit large windows, see the README |
 | Re-read the threshold before each check | Settings file re-read on every check, no cache | Implemented |
 | Mid-run compaction at `turn_end` through a `CompactionEntryDraft` and Pi's `compact()` | `maki.session.request_compact` at a `TurnComplete` or `ToolDone` boundary. Maki compacts before the next model request, with its own summarizer, and the run continues | Implemented with a different mechanism. Maki, not the plugin, picks what to keep and summarize |
 | Status check before every tool call (`tool_call`) | `ToolDone` plus `maki.session.read`; it can also request | Implemented after each tool, not before. Live, `context_size` did not include a tool's result until the next response, so this check mostly repeats the `TurnComplete` one |
@@ -115,7 +115,7 @@ Settings live in `<state_dir>/maki-autocompact/settings.json`, where
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `threshold` | integer 30–98 | 78 | Percentage of the context window |
+| `threshold` | integer 20–98 | 78 | Percentage of the context window |
 | `enabled` | boolean | `true` | Master switch (`on` / `off`) |
 | `subagents` | boolean | `false` | Also watch subagent contexts |
 | `instructions` | string, ≤ 4096 bytes | `""` | Passed to `request_compact` when not empty |
