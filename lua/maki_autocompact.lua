@@ -6,8 +6,8 @@ local M = {}
 
 local HANDLERS = {
     { "TurnComplete", "on_turn_complete" },
-    { "ToolDone", "on_tool_done" },
-    { "TurnStart", "on_turn_start" },
+    { "ToolStart", "on_tool_start" },
+    { "SessionStatusChanged", "on_session_status" },
     { "TurnEnd", "on_turn_end" },
     { "AutoCompacting", "on_auto_compacting" },
     { "CompactionDone", "on_compaction_done" },

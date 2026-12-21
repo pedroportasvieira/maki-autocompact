@@ -70,9 +70,8 @@ Follow the [live smoke procedure](smoke-test.md).
 
 | Metadata | Value |
 | --- | --- |
-| Maki | 0.8.0 (Homebrew build), interactive TUI in tmux |
+| Maki | 0.8.0, interactive TUI in tmux |
 | Plugin | branch `feature/initial-plugin`, uncommitted working tree before the first commit, loaded from a project `.maki/` with `--trust` |
-| OS | Fedora Linux |
 | Model | `claude/claude-haiku-4-5-20251001`; also the compaction model (no compaction tier set) |
 | Windows | capped per session with `/context` (80,000, 30,000, 60,000, 40,000 tokens) |
 
@@ -89,7 +88,7 @@ Follow the [live smoke procedure](smoke-test.md).
 | No loop | PASS after a fix | Before the re-arm margin existed, a 30,000 window at 30% compacted 4 times in one turn because each compaction left ~29.6%; the third `CompactionDone` reported 30% and stopped it. The 5-point margin was added after this observation and is covered by fake-host tests; the 60,000-window run above used the margin |
 | Manual `/compact` above the threshold | PASS | One compaction, no plugin request |
 | Threshold above Maki's built-in trigger | Observed | Threshold 98%, window 30,000: one response jumped from 31% to 98%; the plugin's request and Maki's check were answered by a single compaction. No `AutoCompacting` status was observed |
-| `session_read` warnings | Observed | Maki warned once each for `TurnStart`, `TurnComplete`, `ToolDone` and `CompactionDone`; the `ToolDone` warning flashed in the status bar |
+| `session_read` warnings | Observed | Maki warned once each for `TurnStart`, `TurnComplete`, `ToolDone` and `CompactionDone`; the `ToolDone` warning flashed in the status bar. Reduced to two in Run 3 |
 | Subagents, tab switching, `AutoCompacting`, headless `maki -p` | NOT RUN | — |
 
 Run 1 used the command's earlier name, `/compact-threshold`. After it was
@@ -107,6 +106,28 @@ behavior after a compaction belong to Maki and the model.
 `context_size` from `maki.session.read` did not include a tool result until
 the next model response, so the `ToolDone` check rarely adds information
 beyond `TurnComplete`.
+
+### Run 3 — 2026-12-21
+
+| Metadata | Value |
+| --- | --- |
+| Maki | 0.8.0, interactive TUI in tmux |
+| Plugin | branch `bugfix/fewer-session-read-warnings`, uncommitted working tree based on `74ce4a2`, loaded from a project `.maki/` with `--trust`; no other copy of the plugin was loaded |
+| Model | `claude/claude-haiku-4-5-20251001` |
+| Window | capped with `/context 30000`; threshold 25%, then 30% |
+
+This run checks the event change only: `ToolStart` and `SessionStatusChanged`
+replace `ToolDone` and `TurnStart`.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| `session_read` warnings | PASS | Over three prompts with tool calls and two compactions, Maki warned exactly twice: once for `TurnComplete` (missing `message`) and once for `CompactionDone` (missing `summary`). No warning for `ToolStart` or `SessionStatusChanged` |
+| Mid-run compaction | PASS | Request at 31% logged in the same millisecond as the `TurnComplete` warning; `compaction produced` 4.4 s later; the run continued and completed |
+| Preflight when the session starts working | PASS | After `/autocompact 50` re-armed the session and `/autocompact 30` lowered the threshold below the idle 33%, the next prompt logged the request 1 ms before `agent run started`. `compaction produced` came before the run's first API response, and the bash call and the answer followed. One observation, so the README still describes the preflight as not reliable |
+| Re-arm margin | PASS | A prompt at 33% with threshold 25%, after a compaction that left 29%, made no request |
+
+The model again asked for clarification after a compaction, as in Run 1.
+That behavior belongs to Maki's summary and the model.
 
 ## Not yet validated
 

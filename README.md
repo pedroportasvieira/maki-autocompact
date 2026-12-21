@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/banner.gif" alt="maki-autocompact banner (placeholder image; the real animated capture is pending)" width="100%">
+<img src="docs/assets/banner.gif" alt="maki-autocompact — compact at the percentage you choose, with an animated demonstration of a run compacting mid-way and continuing" width="100%">
 
 [![CI](https://github.com/pedroportasvieira/maki-autocompact/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/pedroportasvieira/maki-autocompact/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/pedroportasvieira/maki-autocompact?sort=semver)](https://github.com/pedroportasvieira/maki-autocompact/releases)
@@ -61,14 +61,14 @@ for any session and any model that reports a context window.
 
 ### A look at the interface
 
-> The images below are **placeholders**, not screenshots. Real Maki
-> captures are pending; see [visual assets](docs/assets/README.md).
+The animated banner shows a run compacting and continuing. The screenshots
+below show each step in more detail.
 
-| Placeholder | What the capture will show |
+| Screenshot | What it shows |
 | --- | --- |
-| <img src="docs/assets/status-threshold.webp" alt="Placeholder image for the status segment capture" width="540"> | **1. Context past the threshold**<br>During a run, the status bar shows `ctx 46% · compact queued` once usage crosses the threshold. |
-| <img src="docs/assets/compaction-done.webp" alt="Placeholder image for the compaction notice capture" width="540"> | **2. Compaction done**<br>Maki compacts after the tool batch; the plugin reports the drop, such as `compacted 45k → 9k tokens`, and the status clears. |
-| <img src="docs/assets/autocompact-command.webp" alt="Placeholder image for the threshold command capture" width="540"> | **3. Check or change the threshold**<br>`/autocompact` shows the current settings and the focused session's usage. |
+| <img src="docs/assets/status-threshold.webp" alt="Maki run reading files, with the status bar showing ctx 59% · compact queued next to Maki's 35.5k/60.0k usage" width="540"> | **1. Context past the threshold**<br>During a run, the status bar shows `ctx 59% · compact queued` once usage crosses the threshold (30% in this example). Maki then compacts after the current tool batch. |
+| <img src="docs/assets/compaction-done.webp" alt="Maki transcript line Compacted in 7.9s · context 50.1k → 9.1k tokens, with the status bar notice maki-autocompact: compacted 50k → 9k tokens" width="540"> | **2. Compaction done**<br>Maki's transcript reports the compaction, the plugin's notice reports the drop (`compacted 50k → 9k tokens`) and the status segment is gone. The run then continues on the smaller context. |
+| <img src="docs/assets/autocompact-command.webp" alt="/autocompact in Maki's command palette, and its settings notice: on · threshold 78% (20-98) · subagents off · instructions none · context 20% of 60k" width="540"> | **3. Check or change the threshold**<br>`/autocompact` appears in the command palette. Run without arguments, it shows the current settings and the focused session's usage. |
 
 ## Installation
 
@@ -76,7 +76,6 @@ for any session and any model that reports a context window.
 
 - [Maki 0.8.0+](https://maki.sh/) (provisional floor, see
   [validation](docs/validation.md)).
-- A model whose context window Maki knows.
 
 ### 2. Add the package
 
@@ -200,8 +199,8 @@ When `instructions` is empty, Maki's own summary prompt is used unchanged
 4. The plugin re-arms once usage is more than 5 points below the threshold,
    so a compaction that cannot shrink the context enough never repeats.
 
-A request is also made when a turn starts (a preflight attempt) and after
-each tool, from `maki.session.read`. When usage or the window is unknown the
+A request is also made when a session starts working (a preflight attempt)
+and as each tool starts, from `maki.session.read`. When usage or the window is unknown the
 check is skipped. Failures produce one warning and never stop the run.
 Subagents are ignored unless `subagents` is on. The full event mapping,
 state machine and permission rationale are in
@@ -229,9 +228,10 @@ to ask for a compaction. The two combine: the plugin's percentage applies to
 the window the session uses, cap included.
 
 **Does it compact before my prompt is sent?** Not reliably. The plugin
-requests compaction when a turn starts, but on Maki 0.8.0 that request
+requests compaction when the session starts working, but on Maki 0.8.0 that request
 landed after the first response's tool batch, not before the first model
-request. Holding a prompt back would need the `agent.user_message` hook and
+request. A later run, with the check moved to the session's change to working,
+compacted before the first response once. Holding a prompt back would need the `agent.user_message` hook and
 the `session_read` permission, which this plugin does not take. The
 compaction still happens at the earliest boundary.
 
@@ -241,9 +241,14 @@ a warning and the run continues.
 
 **Why does Maki say an event "arrives without" a field that "needs
 session_read"?** The plugin deliberately does not read conversation content.
-Maki warns once per event type when a plugin without `session_read` listens
-to events that can carry content. The warning is harmless; do not grant the
-permission.
+Maki warns once per event type and process when a plugin without
+`session_read` listens to an event that can carry content, even when the
+plugin only uses its metadata; in the TUI the warning flashes briefly in the
+status bar. The plugin listens to `ToolStart` and `SessionStatusChanged`
+instead of `ToolDone` and `TurnStart` to avoid two of these warnings. It
+still needs the sizes from `TurnComplete` and `CompactionDone`, so expect
+one warning for each, at the first response and the first compaction. The
+warning is harmless; do not grant the permission.
 
 **Does `off` cancel a compaction that is already queued?** No. Maki has no
 API to withdraw a request; `off` only stops new ones.
@@ -251,23 +256,6 @@ API to withdraw a request; `off` only stops new ones.
 **How do I uninstall?** Remove the package declaration from the global
 `init.lua`, reload Maki, and run `/packdel maki-autocompact`. Delete
 `<Maki state dir>/maki-autocompact/` if you no longer want the settings.
-
-## Project status
-
-The plugin is pre-1.0. A fake-host test suite covers threshold gating,
-bounds, the single pending request, re-arming, subagent and summary-event
-filtering, failures, session reset guarding, settings persistence and the
-command. One live run on Maki 0.8.0 (Linux, TUI) observed mid-run
-compactions with the run continuing, the size report and the status
-clearing. Subagent compaction, session switching across tabs and Maki's own
-`AutoCompacting` path have not been observed live. See the
-[validation status](docs/validation.md) and the
-[live smoke procedure](docs/smoke-test.md).
-
-Coverage is measured for Lua plugin source in pull-request CI using
-[LuaCov](https://lunarmodules.github.io/luacov/). Open the CI badge to find
-the latest PR run, its summary and downloadable report. It is not a percentage
-badge for the main branch and does not measure native Maki execution.
 
 ## Contributing
 
@@ -306,7 +294,6 @@ and [validation.md](docs/validation.md) for coverage and live test instructions.
 | [Live smoke test](docs/smoke-test.md) | Reproduce mid-run compaction in a real Maki session |
 | [Contributing](CONTRIBUTING.md) | Contributor and branch rules |
 | [Releases](docs/releases.md) | Versioning, updates and publishing |
-| [Visual assets](docs/assets/README.md) | Placeholder status and capture guidelines |
 
 ## Credits
 
